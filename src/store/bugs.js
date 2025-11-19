@@ -5,6 +5,9 @@ const slice = createSlice({
     name: "bugs",
     initialState: [],
     reducers: {
+        bugsReceived: (bugs, action) =>{
+            bugs = action.payload.bugs
+        },
         addBug: (bugs, action) =>{
             bugs.push({
                 id: ++ lastId,
@@ -33,5 +36,5 @@ export const getBugsOfCurrentUser = (userId) => createSelector(
     bugs => bugs.filter(bug => bug.assignee === userId)
 )
 
-export const {addBug,resolveBug, deleteBug, assignBug} = slice.actions
+export const {addBug,resolveBug, deleteBug, assignBug, bugsReceived} = slice.actions
 export default slice.reducer
