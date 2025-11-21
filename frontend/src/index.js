@@ -4,20 +4,29 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import store  from './store/store';
-import {addBug,deleteBug,getBugsOfCurrentUser, resolveBug, assignBug, bugsReceived} from './store/bugs'
+import {addBug,deleteBug,getBugsOfCurrentUser, resolveBug, assignBug, loadBugs, addBugs} from './store/bugs'
 import * as projectsActions from './store/projects'
 import * as authActions from './store/auth'
 const root = ReactDOM.createRoot(document.getElementById('root'));
-
 console.log(store)
+store.dispatch(loadBugs())
+store.dispatch(addBugs({
+    "description": "Bug 7",
+    "userId": 11,
+    "resolved": false
+}))
+// console.log("sleeping for 2000 seconds")
+// setTimeout(() => store.dispatch(loadBugs()), 2000)
+console.log(store.getState().entities.bugs)
+console.log("hello")
 // store.dispatch((dispatch, getState) => {
 //     console.log("this is from middleware")
 //     dispatch({type: "bugsReceived", bugs: [1,2,3]})
 //     console.log(store.getState())
 //     // console.log(getState())
 // })
-store.dispatch({type: "error", payload: {message: "An error occured..."}})
-console.log(store.getState())
+// store.dispatch({type: "error", payload: {message: "An error occured..."}})
+// console.log(store.getState().entities.bugs)
 // store.dispatch()
 // store.subscribe(() => console.log("dispatcher called..."))
 

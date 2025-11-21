@@ -1,40 +1,97 @@
 import {createSlice, createSelector} from '@reduxjs/toolkit'
-
+import * as apiActions from './api'
+import moment  from 'moment';
 let lastId = 0
 const slice = createSlice({
     name: "bugs",
-    initialState: [],
+    initialState: {
+        list: [],
+        loading: false,
+        lastFetch: null
+    },
     reducers: {
-        bugsReceived: (bugs, action) =>{
-            bugs = action.payload.bugs
+        bugsRequested: (bugs, action) => {
+            bugs.loading = true
+        },
+        bugsAdded: (bugs, action) => {
+            bugs.list.push(action.payload)
+            bugs.loading = false
+        },
+        bugsRequestFailed: (bugs, action) => {
+            bugs.loading = false
+        },
+        bugsReceived: (bugs, action) => {
+            bugs.list =  action.payload
+            bugs.loading = false
+            bugs.lastFetch = Date.now()
         },
         addBug: (bugs, action) =>{
-            bugs.push({
+            bugs.list.push({
                 id: ++ lastId,
                 description: action.payload.description,
                 resolved: false
              })
         },
         resolveBug: (bugs, action) => {
-            const index = bugs.findIndex(bug => bug.id === action.payload.id)
-            bugs[index].resolved = true
+            const index = bugs.list.findIndex(bug => bug.id === action.payload.id)
+            bugs.list[index].resolved = true
         },
         deleteBug: (bugs, action) => {
-            bugs = bugs.filter(bug => bug.id !== action.payload.id)
+            bugs.list = bugs.list.filter(bug => bug.id !== action.payload.id)
+            return bugs
         },
         assignBug: (bugs, action) =>{
-            let bug = bugs.find(bug => bug.id === action.payload.id)
+            let bug = bugs.list.find(bug => bug.id === action.payload.id)
             bug.assignee = action.payload.user_id
-            bugs = { ...bugs, bug}
+            bugs.list = { ...bugs, bug}
+            // return bugs
         }
     
     }
 })
+
+
 export const getBugsOfCurrentUser = (userId) => createSelector(
     state => state.entities.bugs,
     // state => state.entities.auth,
-    bugs => bugs.filter(bug => bug.assignee === userId)
+    bugs => bugs.list.filter(bug => bug.assignee === userId)
 )
 
-export const {addBug,resolveBug, deleteBug, assignBug, bugsReceived} = slice.actions
+export const loadBugs = () => (dispatch, getState) => {
+    const {lastFetch, loading} = getState().entities.bugs
+    if (loading) return 
+    console.log(lastFetch)
+    const diffInMinutes = moment().diff(moment(lastFetch),'minutes')
+    if (diffInMinutes < 10) return
+    dispatch(apiActions.apiCallBegan({
+        url: "/bugs",
+        method: "get",
+        onStart: bugsRequested.type,
+        onSuccess: bugsReceived.type,
+        onError: bugsRequestFailed.type
+    }))
+}
+
+export const addBugs = (payload) => (dispatch, getState) => {
+    dispatch(apiActions.apiCallBegan({
+        url: "/bugs",
+        method: "post",
+        data: payload,
+        onStart: bugsRequested.type,
+        onSuccess: bugsAdded.type,
+        onError: bugsRequestFailed.type
+    }))
+}
+
+export const {
+    addBug,
+    resolveBug, 
+    deleteBug, 
+    assignBug, 
+    bugsReceived, 
+    bugsRequested,
+    bugsRequestFailed,
+    bugsAdded
+} = slice.actions
+
 export default slice.reducer
